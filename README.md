@@ -81,7 +81,8 @@ backup ref points at it (the reflog still has it).
 | `u` / `Ctrl-u`        | half page up                         |
 | `g` / `Home`          | first commit                         |
 | `G` / `End`           | last commit                          |
-| `Space` / `Enter`     | show the diff (`git show` via pager) |
+| `Space` / `Enter`     | show the diff (git + delta, paged by less) |
+| `e` in the diff       | expand the file at the top of the screen to a whole-file diff; `q` returns |
 | `C`                   | check out the branch here, or commit |
 | `X`                   | delete the local branch here (asks)  |
 | `T`                   | toggle compact age / full timestamp  |
@@ -106,7 +107,13 @@ The mouse wheel or trackpad scrolls the list, and a click selects a row. In
 the diff, less gets `--mouse` so it scrolls there too. Because the terminal
 is in mouse mode, hold Shift to select text while gg is running.
 
-Inside the diff you are in git's pager, so `q` returns to the list.
+Inside the diff you are in less, so `q` returns to the list. `e` there
+opens the file at the top of the screen as a whole-file diff: the same
+change, rendered the same way, with every unchanged line around it, and
+the view starts on the line you were looking at. `q` in that view returns
+to the diff where you left it. The whole-file view is the one place gg
+runs less itself rather than through git: delta still renders, delta's own
+pager setting is not consulted.
 
 While the working tree has anything uncommitted, a dotted node sits above
 HEAD: `Uncommitted changes  2 staged · 3 modified · 1 untracked`. `Space`

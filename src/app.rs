@@ -80,7 +80,7 @@ impl App {
             graph: Graph::new(),
             cursor: 0,
             offset: 0,
-            height: 1,
+            height: 0, // unknown until the first frame
             status: String::new(),
             date_width: 0,
             timestamp_width: 0,
@@ -325,7 +325,10 @@ impl App {
 
     /// Keep the cursor inside the visible window.
     pub fn scroll_to_cursor(&mut self) {
-        let h = self.height.max(1);
+        if self.height == 0 {
+            return; // before the first frame; the draw calls this again
+        }
+        let h = self.height;
         // Fill the screen after the terminal grew.
         self.offset = self.offset.min(self.commits.len().saturating_sub(h));
         if self.cursor < self.offset {
@@ -469,6 +472,22 @@ mod tests {
         assert_eq!(app.cursor, 2);
         assert_eq!(app.rows[0].lane, 1, "remembered HEAD's lane across the reload");
         assert_eq!(colours(&app), before);
+    }
+
+    #[test]
+    fn dirty_start_keeps_the_row_on_screen() {
+        // The stream can finish before the first frame; the view must
+        // still start at the top, with the row visible above HEAD.
+        let mut app = App::new(Vec::new());
+        app.set_worktree(dirty("m2", 1));
+        for commit in two_branches().commits {
+            app.push(commit);
+        }
+        app.relayout();
+        assert_eq!(app.offset, 0, "offset moved before the first frame");
+        app.height = 3;
+        app.scroll_to_cursor();
+        assert_eq!((app.offset, app.cursor), (0, 1));
     }
 
     #[test]

@@ -8,7 +8,7 @@ use crate::git;
 /// The pager gg picks itself, if any: `GG_PAGER` when set, otherwise delta
 /// when it is installed and git has no pager of its own configured. `None`
 /// leaves the choice to git.
-fn own_pager() -> Option<String> {
+pub fn own_pager() -> Option<String> {
     if let Ok(pager) = std::env::var("GG_PAGER")
         && !pager.is_empty()
     {
@@ -99,7 +99,7 @@ pub fn page(text: &[u8]) -> Result<()> {
 
 /// `--mouse` arrived in less 530; the less that ships with macOS is older
 /// and would refuse to start with it. Checked once per process.
-fn less_supports_mouse() -> bool {
+pub fn less_supports_mouse() -> bool {
     use std::sync::OnceLock;
     static SUPPORTED: OnceLock<bool> = OnceLock::new();
     *SUPPORTED.get_or_init(|| {

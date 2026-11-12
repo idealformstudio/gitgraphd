@@ -1,5 +1,6 @@
 mod app;
 mod clipboard;
+mod diffview;
 mod git;
 mod graph;
 mod pager;
@@ -67,6 +68,11 @@ struct Args {
 
     /// Repository to open (default: current directory)
     path: Option<std::path::PathBuf>,
+
+    /// What less runs for `e` in the diff view: expand the file at line
+    /// LINE of the view FILE to a whole-file diff (set up by gg itself)
+    #[arg(long, hide = true, num_args = 2, value_names = ["FILE", "LINE"])]
+    expand_diff: Option<Vec<String>>,
 }
 
 type Term = Terminal<CrosstermBackend<Stdout>>;
@@ -80,6 +86,10 @@ fn main() {
 
 fn gg() -> Result<()> {
     let args = Args::parse();
+    if let Some(e) = &args.expand_diff {
+        let line = e[1].parse().unwrap_or(1);
+        return diffview::expand(std::path::Path::new(&e[0]), line);
+    }
     if let Some(p) = &args.path {
         std::env::set_current_dir(p)?;
     }
@@ -322,17 +332,16 @@ fn run(
                 }
             }
             app::Action::ShowDiff { hash, stat } => {
-                let outcome = with_terminal_released(terminal, || pager::show(&hash, stat))?;
+                let outcome = with_terminal_released(terminal, || {
+                    if stat { pager::show(&hash, true) } else { diffview::show_commit(&hash) }
+                })?;
                 if let Err(e) = outcome {
                     app.status = format!("diff failed: {e:#}");
                 }
             }
             app::Action::ShowWorktree => {
                 let untracked = app.worktree.as_ref().map(|w| w.untracked.clone()).unwrap_or_default();
-                let outcome = match git::worktree_diff(&untracked) {
-                    Ok(text) => with_terminal_released(terminal, || pager::page(&text))?,
-                    Err(e) => Err(e),
-                };
+                let outcome = with_terminal_released(terminal, || diffview::show_worktree(&untracked))?;
                 if let Err(e) = outcome {
                     app.status = format!("diff failed: {e:#}");
                 }

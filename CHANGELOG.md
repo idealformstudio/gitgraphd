@@ -9,6 +9,12 @@
 - Prebuilt binaries for Linux (x86_64, aarch64) and Apple-silicon Macs
   only. Intel Macs are dropped; `cargo install gitgraphd` still works there.
 - The repository moved to github.com/idealformstudio/gitgraphd.
+- `e` in a diff expands the file at the top of the screen to a whole-file
+  diff, still rendered by delta, starting on the line you were reading;
+  `q` returns to the diff. To make that possible gg now pages diffs from a
+  file through less itself, with delta rendering each file.
+- The uncommitted-changes row no longer starts scrolled off the top when
+  the history loads before the first frame.
 
 ## v0.2.0
 
