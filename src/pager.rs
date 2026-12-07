@@ -3,15 +3,30 @@ use std::process::{Command, Stdio};
 
 use anyhow::{Context, Result, bail};
 
-/// Show one commit's diff with the terminal attached, so git runs its own
-/// `core.pager` (delta-auto on this machine). `GG_PAGER` overrides the pager
-/// for gg only. With `stat`, only the message and file summary are shown.
-/// Returns when the pager exits.
-pub fn show(hash: &str, stat: bool) -> Result<()> {
-    let mut cmd = Command::new("git");
+use crate::git;
+
+/// The pager gg picks itself, if any: `GG_PAGER` when set, otherwise delta
+/// when it is installed and git has no pager of its own configured. `None`
+/// leaves the choice to git.
+fn own_pager() -> Option<String> {
     if let Ok(pager) = std::env::var("GG_PAGER")
         && !pager.is_empty()
     {
+        return Some(pager);
+    }
+    if !git::has_pager_config() && git::delta_on_path() {
+        return Some("delta".to_string());
+    }
+    None
+}
+
+/// Show one commit's diff with the terminal attached, so git runs its own
+/// `core.pager`, or delta when none is set and delta is installed.
+/// `GG_PAGER` overrides the pager for gg only. With `stat`, only the
+/// message and file summary are shown. Returns when the pager exits.
+pub fn show(hash: &str, stat: bool) -> Result<()> {
+    let mut cmd = Command::new("git");
+    if let Some(pager) = own_pager() {
         cmd.arg("-c").arg(format!("core.pager={pager}"));
     }
     // Two things make a short diff vanish before we get the screen back:
@@ -40,14 +55,13 @@ pub fn show(hash: &str, stat: bool) -> Result<()> {
     Ok(())
 }
 
-/// Page already-coloured text through the same pager git would use (the
-/// `GG_PAGER` override, else git's own choice), so a diff gg assembled
-/// itself looks the same as one `git show` produced. Returns when the
-/// pager exits.
+/// Page already-coloured text through the same pager `show` uses (gg's own
+/// choice, else git's), so a diff gg assembled itself looks the same as one
+/// `git show` produced. Returns when the pager exits.
 pub fn page(text: &[u8]) -> Result<()> {
-    let pager = match std::env::var("GG_PAGER") {
-        Ok(p) if !p.is_empty() => p,
-        _ => {
+    let pager = match own_pager() {
+        Some(p) => p,
+        None => {
             let out = Command::new("git").args(["var", "GIT_PAGER"]).output();
             match out {
                 Ok(o) if o.status.success() => String::from_utf8_lossy(&o.stdout).trim().to_string(),

@@ -1,16 +1,17 @@
 #!/bin/sh
-# Install gg (gitgraphd) from the latest GitHub release.
+# Install gg (gitgraphd) from the latest GitHub release, with delta for the
+# diffs unless delta is already installed.
 #
-#   curl -fsSL https://raw.githubusercontent.com/lsp1138/gitgraphd/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/idealformstudio/gitgraphd/main/install.sh | sh
 #
 #   GG_VERSION=v0.2.0      install that tag instead of the latest release
 #   GG_INSTALL_DIR=/path   where to put gg (default: ~/.local/bin)
 #
-# Linux (x86_64, aarch64) and macOS (Intel, Apple silicon). Anything else:
+# Linux (x86_64, aarch64) and macOS on Apple silicon. Anything else:
 # cargo install gitgraphd.
 set -eu
 
-repo="lsp1138/gitgraphd"
+repo="idealformstudio/gitgraphd"
 dir="${GG_INSTALL_DIR:-$HOME/.local/bin}"
 
 os=$(uname -s)
@@ -25,6 +26,9 @@ case "$arch" in
   arm64|aarch64) arch_part="aarch64" ;;
   *) echo "gg: no prebuilt binary for $os $arch; try: cargo install gitgraphd" >&2; exit 1 ;;
 esac
+if [ "$os" = Darwin ] && [ "$arch_part" = x86_64 ]; then
+  echo "gg: no prebuilt binary for Intel Macs; try: cargo install gitgraphd" >&2; exit 1
+fi
 target="$arch_part-$os_part"
 asset="gg-$target.tar.gz"
 
@@ -63,6 +67,17 @@ tar xzf "$tmp/$asset" -C "$tmp"
 mkdir -p "$dir"
 install -m 755 "$tmp/gg-$target/gg" "$dir/gg"
 echo "installed $("$dir/gg" --version) to $dir/gg"
+
+# delta renders the diffs. Leave an existing one alone.
+if command -v delta >/dev/null 2>&1; then
+  echo "using your $(delta --version)"
+elif [ -f "$tmp/gg-$target/delta" ]; then
+  install -m 755 "$tmp/gg-$target/delta" "$dir/delta"
+  echo "installed $("$dir/delta" --version) to $dir/delta"
+else
+  # releases up to v0.2.0 carry gg only
+  echo "note: this release has no delta; for the full look: cargo install git-delta"
+fi
 
 case ":$PATH:" in
   *":$dir:"*) ;;

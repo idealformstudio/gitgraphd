@@ -1,5 +1,6 @@
-# A tag v* builds gg for Linux and macOS, attaches the tarballs and a
-# checksum file to a GitHub release, and install.sh fetches from there.
+# A tag v* builds gg, and delta next to it, for Linux and Apple-silicon
+# macOS, attaches the tarballs and a checksum file to a GitHub release, and
+# install.sh fetches from there.
 name: release
 
 on:
@@ -20,12 +21,14 @@ jobs:
             os: ubuntu-24.04
           - target: aarch64-unknown-linux-musl
             os: ubuntu-24.04-arm
-          # One Apple-silicon runner (macos-latest is arm64) builds both Mac targets.
+          # Apple silicon only; Intel Macs are left out on purpose.
           - target: aarch64-apple-darwin
             os: macos-latest
-          - target: x86_64-apple-darwin
-            os: macos-latest
     runs-on: ${{ matrix.os }}
+    env:
+      # delta is built from source here rather than taken from its own
+      # releases, which skip some targets now and then. Pinned on purpose.
+      DELTA_VERSION: 0.19.2
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -35,15 +38,22 @@ jobs:
         if: contains(matrix.target, 'musl')
         run: sudo apt-get update -q && sudo apt-get install -y -q musl-tools
       - run: cargo build --locked --release --target ${{ matrix.target }}
+      - name: build delta
+        run: |
+          cargo install git-delta --locked --version "$DELTA_VERSION" \
+            --target ${{ matrix.target }} --root delta-build
+          curl -fsSL "https://raw.githubusercontent.com/dandavison/delta/$DELTA_VERSION/LICENSE" -o LICENSE-delta
       - name: smoke test
-        # the x86_64 Mac binary runs on the arm runner through Rosetta
-        run: target/${{ matrix.target }}/release/gg --version
+        run: |
+          target/${{ matrix.target }}/release/gg --version
+          delta-build/bin/delta --version
       - name: tarball
         run: |
           set -eu
           name=gg-${{ matrix.target }}
           mkdir "$name"
-          cp target/${{ matrix.target }}/release/gg README.md LICENSE "$name/"
+          cp target/${{ matrix.target }}/release/gg delta-build/bin/delta \
+            README.md LICENSE LICENSE-delta "$name/"
           tar czf "$name.tar.gz" "$name"
       - uses: actions/upload-artifact@v4
         with:

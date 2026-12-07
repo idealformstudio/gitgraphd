@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Works out of the box: each release carries a build of delta, and
+  install.sh installs it next to gg unless delta is already there.
+- gg uses delta on its own when git has no pager configured, so installing
+  delta is enough; no `git config` needed.
+- Prebuilt binaries for Linux (x86_64, aarch64) and Apple-silicon Macs
+  only. Intel Macs are dropped; `cargo install gitgraphd` still works there.
+- The repository moved to github.com/idealformstudio/gitgraphd.
+
 ## v0.2.0
 
 - Uncommitted changes show as a dotted row above HEAD. Space there pages

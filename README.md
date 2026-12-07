@@ -17,17 +17,23 @@ show delta's own history.
 
 ## Install
 
-Linux (x86_64, aarch64) or macOS (Intel, Apple silicon):
+Linux (x86_64, aarch64) or macOS on Apple silicon:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/lsp1138/gitgraphd/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/idealformstudio/gitgraphd/main/install.sh | sh
 ```
 
-That fetches the binary for your machine from the [latest
-release](https://github.com/lsp1138/gitgraphd/releases/latest), checks it
-against `SHA256SUMS`, and puts `gg` in `~/.local/bin` (`GG_INSTALL_DIR`
-picks another directory, `GG_VERSION=v0.2.0` another release). The
-tarballs are there to download by hand as well.
+That fetches the build for your machine from the [latest
+release](https://github.com/idealformstudio/gitgraphd/releases/latest),
+checks it against `SHA256SUMS`, and puts `gg` in `~/.local/bin`
+(`GG_INSTALL_DIR` picks another directory, `GG_VERSION=v0.2.0` another
+release). Each release carries a build of delta too, and the script installs
+it next to `gg` unless you already have delta, so diffs look right from the
+first `Space` with nothing to configure. The tarballs are there to download
+by hand as well.
+
+Intel Macs are left out on purpose; `cargo install gitgraphd` still works
+there.
 
 With a Rust toolchain:
 
@@ -36,24 +42,21 @@ cargo install gitgraphd
 ```
 
 or from a checkout, `cargo install --path .`; then the binary is `gg` in
-`~/.cargo/bin`. It needs `git` on the PATH and uses whatever `core.pager`
-git is configured with, so if you already use delta for `git diff`, `gg`
-uses it too. Any pager works; delta is recommended because it looks best:
+`~/.cargo/bin`. It needs `git` on the PATH. If git has a pager configured
+(`core.pager`, `GIT_PAGER` or `PAGER`), gg uses that; if not and delta is
+installed, gg uses delta. Without either, diffs show in git's own colours
+through less, and gg says so once in the status line. To add delta yourself:
 
 ```
 cargo install git-delta
-git config --global core.pager delta
 ```
-
-Without delta, diffs show in git's own colours through less, and gg says so
-once in the status line.
 
 ## Status
 
-Version 0.1. Built and used daily on Ubuntu 26.04 inside tmux with
-Alacritty. It only talks to `git` and the terminal, so it should work on any
-Linux or macOS with git installed, but those are untested; reports welcome.
-Needs Rust 1.88 or newer to build.
+Version 0.2. Built and used daily on Ubuntu 26.04 inside tmux with
+Alacritty. It only talks to `git`, the pager and the terminal, so it should
+work on any Linux and on Apple-silicon Macs, but those are untested; reports
+welcome. Needs Rust 1.88 or newer to build.
 
 ## Why
 

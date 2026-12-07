@@ -98,7 +98,7 @@ fn gg() -> Result<()> {
     }
     // Nudge once; anyone who chose their own pager never sees this.
     if !git::has_pager_config() && !git::delta_on_path() {
-        app.status = "diffs use plain git colours; install delta for the full look: cargo install git-delta".into();
+        app.status = "diffs use plain git colours; install delta for the full look (install.sh brings it along)".into();
     }
     app.style = if args.ascii {
         app::LineStyle::Ascii
@@ -255,7 +255,7 @@ fn run(
                     app.remote_branches = git::remote_branches();
     // Nudge once; anyone who chose their own pager never sees this.
     if !git::has_pager_config() && !git::delta_on_path() {
-        app.status = "diffs use plain git colours; install delta for the full look: cargo install git-delta".into();
+        app.status = "diffs use plain git colours; install delta for the full look (install.sh brings it along)".into();
     }
                     rx = git::stream(opts)?;
                     app.reset();
