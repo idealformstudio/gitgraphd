@@ -141,6 +141,9 @@ fn gg() -> Result<()> {
     let mut terminal = enter()?;
     let result = run(&mut terminal, &mut app, &opts, rx, !args.no_status);
     leave();
+    if let (Ok(()), Some(code)) = (&result, app.exit_code) {
+        std::process::exit(code);
+    }
     result
 }
 
@@ -338,6 +341,28 @@ fn run(
                 if let Err(e) = outcome {
                     app.status = format!("diff failed: {e:#}");
                 }
+            }
+            app::Action::Csf { search } => {
+                // Started from csf: go back to it rather than start another,
+                // and say which of its panes to show (3 tree, 4 search).
+                if std::env::var_os("GG_FROM_CSF").is_some() {
+                    app.exit_code = Some(if search { 4 } else { 3 });
+                    return Ok(());
+                }
+                let outcome = with_terminal_released(terminal, || {
+                    let mut cmd = Command::new("csf");
+                    if search {
+                        cmd.args(["--search", ""]);
+                    }
+                    cmd.env("CSF_FROM_GG", "1").status()
+                })?;
+                if outcome.is_err() {
+                    app.status = "csf is not installed: https://github.com/lsp1138/ctrlshiftf".into();
+                }
+                // Files may have been edited from csf.
+                refresh_status(app);
+                let w = app.worktree.take();
+                app.set_worktree(w);
             }
             app::Action::ShowWorktree => {
                 let untracked = app.worktree.as_ref().map(|w| w.untracked.clone()).unwrap_or_default();

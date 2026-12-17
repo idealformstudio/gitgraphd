@@ -21,6 +21,8 @@ pub enum Action {
     Checkout(String),
     /// `git branch -d` this local branch, then reload.
     DeleteBranch(String),
+    /// Open csf (ctrlshiftf) here, on its tree or its search.
+    Csf { search: bool },
 }
 
 pub struct App {
@@ -35,6 +37,8 @@ pub struct App {
     /// Rows available for the list; updated by the UI on every draw.
     pub height: usize,
     pub status: String,
+    /// Exit with this code: tells the csf that started gg which pane to show.
+    pub exit_code: Option<i32>,
     /// Widest relative date and widest timestamp loaded so far.
     pub date_width: usize,
     pub timestamp_width: usize,
@@ -82,6 +86,7 @@ impl App {
             offset: 0,
             height: 0, // unknown until the first frame
             status: String::new(),
+            exit_code: None,
             date_width: 0,
             timestamp_width: 0,
             show_timestamp: false,
@@ -219,7 +224,17 @@ impl App {
 
     pub fn handle_key(&mut self, key: KeyEvent) -> Action {
         let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
+        let alt = key.modifiers.contains(KeyModifiers::ALT);
         self.status.clear();
+        // csf, VS Code style: Ctrl+Shift+E its tree, Ctrl+Shift+F its search.
+        // Terminals send those as Ctrl+E/F; Alt+E for terminals mapped like
+        // csf's README suggests.
+        if (ctrl || alt) && matches!(key.code, KeyCode::Char('e' | 'E')) {
+            return Action::Csf { search: false };
+        }
+        if ctrl && matches!(key.code, KeyCode::Char('f' | 'F')) {
+            return Action::Csf { search: true };
+        }
         if let Some(branch) = self.confirm_delete.take() {
             // Only y goes ahead; anything else cancels and is otherwise ignored.
             if key.code == KeyCode::Char('y') {

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Ctrl+Shift+E opens [csf](https://github.com/lsp1138/ctrlshiftf) on its
+  tree, Ctrl+Shift+F on its search (Alt+E and Ctrl+F where the terminal
+  sends those). When csf started gg, these go straight back to it.
 - Works out of the box: each release carries a build of delta, and
   install.sh installs it next to gg unless delta is already there.
 - gg uses delta on its own when git has no pager configured, so installing
