@@ -23,6 +23,8 @@ pub enum Action {
     DeleteBranch(String),
     /// Open csf (ctrlshiftf) here, on its tree or its search.
     Csf { search: bool },
+    /// A shell here; the graph reloads when it exits.
+    Shell,
 }
 
 pub struct App {
@@ -256,6 +258,10 @@ impl App {
         }
         if ctrl && matches!(key.code, KeyCode::Char('f' | 'F')) {
             return Action::Csf { search: true };
+        }
+        // Ctrl+Shift+T, terminal (Ctrl+T or Alt+T as terminals send it).
+        if (ctrl || alt) && key.code == KeyCode::Char('t') {
+            return Action::Shell;
         }
         if let Some(branch) = self.confirm_delete.take() {
             // Only y goes ahead; anything else cancels and is otherwise ignored.

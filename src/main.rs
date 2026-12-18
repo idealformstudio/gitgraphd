@@ -338,6 +338,21 @@ fn run(
                     app.status = format!("diff failed: {e:#}");
                 }
             }
+            app::Action::Shell => {
+                let shell = std::env::var("SHELL").unwrap_or_else(|_| "sh".into());
+                let outcome = with_terminal_released(terminal, || {
+                    println!("ggd: a shell here. exit or Ctrl+D goes back to ggd.");
+                    Command::new(&shell).env("GGD_SHELL", "1").status()
+                })?;
+                if outcome.is_err() {
+                    app.status = format!("could not start {shell}");
+                }
+                // commits, branches and the working tree may all have changed
+                app.remote_branches = git::remote_branches();
+                rx = git::stream(opts)?;
+                refresh_status(app);
+                app.reset();
+            }
             app::Action::Csf { search } => {
                 // Started from csf: go back to it rather than start another,
                 // and say which of its panes to show (3 tree, 4 search).

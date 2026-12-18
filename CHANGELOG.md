@@ -6,6 +6,8 @@
   `gg` to `git gui citool`, which hid the program. `GG_THEME`, `GG_PAGER`
   and `GG_INSTALL_DIR` are `GGD_...` accordingly, and release archives are
   `ggd-<target>.tar.gz`. After upgrading, delete the old `gg` binary.
+- Ctrl+Shift+T (Ctrl+T) opens a shell in the repository; leaving it
+  returns to the graph, reloaded.
 - In the diff, Tab and Shift+Tab jump to the next and previous file, and
   the files a commit touches are listed above their diffs.
 - `e` now works from an installed ggd (it only worked from a path without
