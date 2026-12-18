@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- In the diff, Tab and Shift+Tab jump to the next and previous file, and
+  the files a commit touches are listed above their diffs.
+- `e` now works from an installed gg (it only worked from a path without
+  a dot in it).
 - Compact rows, more room for the message: hashes show 4 characters (H
   still copies the full one), columns sit one space apart, and the author
   column is as wide as the longest name in the history. On narrow panes it

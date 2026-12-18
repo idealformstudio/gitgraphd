@@ -83,6 +83,7 @@ backup ref points at it (the reflog still has it).
 | `G` / `End`           | last commit                          |
 | `Space` / `Enter`     | show the diff (git + delta, paged by less) |
 | `e` in the diff       | expand the file at the top of the screen to a whole-file diff; `q` returns |
+| `Tab` / `Shift+Tab` in the diff | next / previous file |
 | `C`                   | check out the branch here, or commit |
 | `X`                   | delete the local branch here (asks)  |
 | `T`                   | toggle compact age / full timestamp  |

@@ -18,13 +18,18 @@ use crate::pager;
 /// Context lines for the expanded view: more than any file has.
 const WHOLE_FILE: &str = "-U999999";
 
-/// A compiled lesskey file binding `e` to less's `visual` action, the one
-/// that runs `LESSEDIT`. Produced once with `printf '#command\ne visual\n'
-/// | lesskey -o - -`; shipped compiled because the less on macOS predates
-/// reading lesskey source files (less 582), while every less reads this.
+/// A compiled lesskey file: `e` runs less's `visual` action (the one that
+/// runs `LESSEDIT`), Tab and Shift+Tab step through less's tags, which gg
+/// sets to the lines where files start. Produced once with
+/// `printf '#command\ne visual\n\\t next-tag\n\\e[Z prev-tag\n' | lesskey -o - -`;
+/// shipped compiled because the less on macOS predates reading lesskey
+/// source files (less 582), while every less reads this.
 const LESSKEY: &[u8] = &[
     0x00, b'M', b'+', b'G', // magic
-    b'c', 3, 0, b'e', 0, 0x20, // command section: "e" -> A_VISUAL
+    b'c', 11, 0, // command section
+    b'e', 0, 0x20, // "e" -> A_VISUAL
+    b'\t', 0, 0x35, // Tab -> A_NEXT_TAG
+    0x1b, b'[', b'Z', 0, 0x36, // Shift+Tab -> A_PREV_TAG
     b'e', 0, 0, // line-editing section, empty
     b'v', 0, 0, // variables section, empty
     b'x', b'E', b'n', b'd',
@@ -154,6 +159,8 @@ pub fn show_commit(hash: &str) -> Result<()> {
     let raw = git(&strs(&["show", hash]))?;
     let (head, files) = split_diff(&raw);
     let mut pieces = vec![Piece { raw: head, file: None }];
+    // the files it touches, before their diffs
+    pieces.push(Piece { raw: git(&strs(&["show", "--stat", "--format=", hash]))?, file: None });
     pieces.extend(files.into_iter().map(|(path, raw)| Piece { raw, file: Some((Source::Commit(hash.into()), path)) }));
     show(pieces)
 }
@@ -175,6 +182,9 @@ pub fn show_worktree(untracked: &[String]) -> Result<()> {
         let (_, files) = split_diff(&git(&args)?);
         if !files.is_empty() {
             header(&mut pieces, title);
+            let mut stat = args.clone();
+            stat.push("--stat".into());
+            pieces.push(Piece { raw: git(&stat)?, file: None });
             pieces.extend(files.into_iter().map(|(path, raw)| Piece { raw, file: Some((source.clone(), path)) }));
         }
     }
@@ -204,10 +214,12 @@ fn show(pieces: Vec<Piece>) -> Result<()> {
     let rendered = render(&pieces, &pager);
     let mut text = Vec::new();
     let mut map = String::new();
+    let mut starts = vec![1]; // the top, then each file: where Tab stops
     for (piece, out) in pieces.iter().zip(&rendered) {
         if let Some((source, path)) = &piece.file {
             let start = 1 + text.iter().filter(|&&b| b == b'\n').count();
             map.push_str(&format!("{start}\t{}\t{path}\n", source.encode()));
+            starts.push(start);
         }
         text.extend_from_slice(out);
         if !out.ends_with(b"\n") {
@@ -223,8 +235,15 @@ fn show(pieces: Vec<Piece>) -> Result<()> {
             std::fs::write(&file, &text)?;
             std::fs::write(map_path(&file), map)?;
             std::fs::write(dir.path.join("lesskey"), LESSKEY)?;
+            // less steps through a ctags file: one tag, `f`, at every stop
+            starts.dedup();
+            let tags: String = starts.iter().map(|line| format!("f\t{}\t{line}\n", file.display())).collect();
+            let tags_file = dir.path.join("tags");
+            std::fs::write(&tags_file, tags)?;
             let mut cmd = less(&pager);
-            cmd.env("LESSKEY", dir.path.join("lesskey")).env("LESSEDIT", lessedit()?).arg(&file);
+            // `-t f` opens the diff at the first tag, the top
+            cmd.env("LESSKEY", dir.path.join("lesskey")).env("LESSEDIT", lessedit()?);
+            cmd.arg("-T").arg(&tags_file).args(["-t", "f"]);
             run(cmd)
         }
     }
