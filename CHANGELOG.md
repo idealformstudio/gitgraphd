@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Ctrl+Shift+E opens [csf](https://github.com/lsp1138/ctrlshiftf) on its
+- Ctrl+Shift+E opens [csf](https://github.com/idealformstudio/ctrlshiftf) on its
   tree, Ctrl+Shift+F on its search (Alt+E and Ctrl+F where the terminal
   sends those). When csf started gg, these go straight back to it.
 - Works out of the box: each release carries a build of delta, and
@@ -12,6 +12,8 @@
 - Prebuilt binaries for Linux (x86_64, aarch64) and Apple-silicon Macs
   only. Intel Macs are dropped; `cargo install gitgraphd` still works there.
 - The repository moved to github.com/idealformstudio/gitgraphd.
+- A successful fetch no longer has its summary replaced by the hint to
+  install delta.
 - `e` in a diff expands the file at the top of the screen to a whole-file
   diff, still rendered by delta, starting on the line you were reading;
   `q` returns to the diff. To make that possible gg now pages diffs from a

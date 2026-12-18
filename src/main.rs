@@ -266,10 +266,6 @@ fn run(
                 Ok(summary) => {
                     app.status = summary;
                     app.remote_branches = git::remote_branches();
-    // Nudge once; anyone who chose their own pager never sees this.
-    if !git::has_pager_config() && !git::delta_on_path() {
-        app.status = "diffs use plain git colours; install delta for the full look (install.sh brings it along)".into();
-    }
                     rx = git::stream(opts)?;
                     app.reset();
                 }
@@ -357,7 +353,7 @@ fn run(
                     cmd.env("CSF_FROM_GG", "1").status()
                 })?;
                 if outcome.is_err() {
-                    app.status = "csf is not installed: https://github.com/lsp1138/ctrlshiftf".into();
+                    app.status = "csf is not installed: https://github.com/idealformstudio/ctrlshiftf".into();
                 }
                 // Files may have been edited from csf.
                 refresh_status(app);
