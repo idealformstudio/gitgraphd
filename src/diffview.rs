@@ -385,8 +385,25 @@ fn run(mut cmd: Command) -> Result<()> {
 /// and the line at the top of the screen.
 fn lessedit() -> Result<String> {
     let exe = std::env::current_exe().context("own path")?;
-    let exe = exe.to_string_lossy().replace('\'', "'\\''").replace('%', "%%");
-    Ok(format!("'{exe}' --expand-diff %g ?lt%lt:1."))
+    Ok(format!("'{}' --expand-diff %g ?lt%lt:1.", prompt_quote(&exe.to_string_lossy())))
+}
+
+/// A path as it must stand inside single quotes in a less prompt string.
+/// less reads `? : . % \` in `LESSEDIT` as prompt syntax, so each needs a
+/// backslash: without it the dot in `~/.cargo/bin/gg` silently disappears.
+fn prompt_quote(path: &str) -> String {
+    let mut out = String::with_capacity(path.len() + 8);
+    for c in path.chars() {
+        match c {
+            '\'' => out.push_str("'\\\\''"),
+            '?' | ':' | '.' | '%' | '\\' => {
+                out.push('\\');
+                out.push(c);
+            }
+            _ => out.push(c),
+        }
+    }
+    out
 }
 
 fn map_path(file: &Path) -> PathBuf {
@@ -560,6 +577,13 @@ fn find_target(outer: &[String], inner: &[String]) -> Option<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn prompt_quote_escapes_what_less_would_eat() {
+        assert_eq!(prompt_quote("/home/u/.cargo/bin/gg"), r"/home/u/\.cargo/bin/gg");
+        assert_eq!(prompt_quote("a%b?c:d"), r"a\%b\?c\:d");
+        assert_eq!(prompt_quote("it's"), r"it'\\''s");
+    }
 
     const SHOW: &str = "\x1b[33mcommit abc\x1b[m\nAuthor: me\n\n    subject\n\n\
 \x1b[1mdiff --git a/src/a.rs b/src/a.rs\x1b[m\nindex 1..2 100644\n--- a/src/a.rs\n+++ b/src/a.rs\n@@ -1 +1 @@\n-x\n+y\n\
