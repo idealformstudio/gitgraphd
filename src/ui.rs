@@ -112,13 +112,6 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
     app.height = list_area.height as usize;
     app.scroll_to_cursor();
     let graph_width = app.graph.width.clamp(1, MAX_GRAPH_WIDTH);
-    // The author column gives way first as the pane narrows: full name,
-    // then first name, then nothing.
-    let author_width = match list_area.width {
-        w if w >= 120 => 12,
-        w if w >= 90 => 8,
-        _ => 0,
-    };
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs() as i64)
@@ -139,11 +132,12 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
             frame.buffer_mut().set_style(area, Style::new().bg(bg));
         }
 
+        // One space between columns: their colours keep them apart.
         let mut spans = graph_spans(&app.rows[index], graph_width, app.style);
-        spans.push(Span::raw("  "));
+        spans.push(Span::raw(" "));
         spans.extend([
-            Span::styled(pad_right(commit.short_hash(), 7), Style::new().fg(Color::Yellow)),
-            Span::raw("  "),
+            Span::styled(pad_right(&commit.hash, 4), Style::new().fg(Color::Yellow)),
+            Span::raw(" "),
             {
                 let (text, width, right) = if commit.is_worktree() {
                     let (_, width, right) = app.date_column(commit, now);
@@ -154,17 +148,12 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
                 let padded = if right { pad_left(&text, width) } else { pad_right(&text, width) };
                 Span::styled(padded, Style::new().fg(dim))
             },
-            Span::raw("  "),
         ]);
-        if author_width > 0 {
-            let name = if author_width < 12 {
-                commit.author.split_whitespace().next().unwrap_or("")
-            } else {
-                commit.author.as_str()
-            };
-            spans.push(Span::styled(pad_right(name, author_width), Style::new().fg(Color::Cyan)));
-            spans.push(Span::raw("  "));
-        }
+        let (author, width) = app.author_column(commit, list_area.width);
+        spans.push(Span::raw(" "));
+        spans.push(Span::styled(pad_right(&author, width), Style::new().fg(Color::Cyan)));
+        // Two spaces before the message: the short columns end here.
+        spans.push(Span::raw("  "));
         spans.extend(ref_pills(commit, app.rows[index].node_colour(), &app.remote_branches));
         spans.push(Span::styled(
                 commit.subject.clone(),
@@ -319,4 +308,3 @@ fn pad_right(s: &str, width: usize) -> String {
     out.extend(std::iter::repeat_n(' ', width - w));
     out
 }
-

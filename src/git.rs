@@ -60,10 +60,6 @@ impl Commit {
         self.hash.is_empty()
     }
 
-    pub fn short_hash(&self) -> &str {
-        &self.hash[..self.hash.len().min(7)]
-    }
-
     /// True for the commit HEAD points at, attached or detached.
     pub fn is_head(&self) -> bool {
         self.refs == "HEAD" || self.refs.starts_with("HEAD -> ") || self.refs.starts_with("HEAD, ")
@@ -389,7 +385,7 @@ mod tests {
         assert_eq!(c.timestamp, "2026-10-22 15:14");
         assert_eq!(c.time, 1_792_000_000);
         assert_eq!(c.refs, "HEAD -> main, tag: v1");
-        // the subject keeps any stray NULs; splitn(6) guarantees that
+        // the subject keeps any stray NULs; splitn guarantees that
         assert_eq!(c.subject, "Merge: a\0b");
     }
 

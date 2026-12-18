@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Compact rows, more room for the message: hashes show 4 characters (H
+  still copies the full one), columns sit one space apart, and the author
+  column is as wide as the longest name in the history. On narrow panes it
+  shows initials instead of disappearing.
 - Ctrl+Shift+E opens [csf](https://github.com/idealformstudio/ctrlshiftf) on its
   tree, Ctrl+Shift+F on its search (Alt+E and Ctrl+F where the terminal
   sends those). When csf started gg, these go straight back to it.

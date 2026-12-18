@@ -42,6 +42,10 @@ pub struct App {
     /// Widest relative date and widest timestamp loaded so far.
     pub date_width: usize,
     pub timestamp_width: usize,
+    /// Widest first name and widest full name in the history, so the author
+    /// column keeps one width while scrolling.
+    pub first_name_width: usize,
+    pub full_name_width: usize,
     /// Show the absolute timestamp instead of the age.
     pub show_timestamp: bool,
     /// Show git's own date string (`--date=` given) instead of compact ages.
@@ -89,6 +93,8 @@ impl App {
             exit_code: None,
             date_width: 0,
             timestamp_width: 0,
+            first_name_width: 0,
+            full_name_width: 0,
             show_timestamp: false,
             git_dates: false,
             dark: true,
@@ -117,6 +123,9 @@ impl App {
         self.date_width = self.date_width.max(UnicodeWidthStr::width(commit.date.as_str()));
         self.timestamp_width =
             self.timestamp_width.max(UnicodeWidthStr::width(commit.timestamp.as_str()));
+        let width = |form| UnicodeWidthStr::width(author_name(&commit.author, form).as_str());
+        self.first_name_width = self.first_name_width.max(width(NameForm::First));
+        self.full_name_width = self.full_name_width.max(width(NameForm::Full));
         self.rows.push(self.graph.push(&commit));
         self.commits.push(commit);
     }
@@ -132,6 +141,8 @@ impl App {
         self.offset = 0;
         self.date_width = 0;
         self.timestamp_width = 0;
+        self.first_name_width = 0;
+        self.full_name_width = 0;
         self.error = None;
         self.loading = true;
         self.push_worktree_row(lane);
@@ -220,6 +231,17 @@ impl App {
         } else {
             (compact_age(now - c.time), 4, true)
         }
+    }
+
+    /// The author column's text and width. It narrows with the pane: full
+    /// name, then first name, then initials.
+    pub fn author_column(&self, c: &Commit, pane_width: u16) -> (String, usize) {
+        let (form, width) = match pane_width {
+            w if w >= 120 => (NameForm::Full, self.full_name_width.min(16)),
+            w if w >= 90 => (NameForm::First, self.first_name_width.min(10)),
+            _ => (NameForm::Initials, 2),
+        };
+        (author_name(&c.author, form), width)
     }
 
     pub fn handle_key(&mut self, key: KeyEvent) -> Action {
@@ -374,6 +396,34 @@ fn checkout_target(c: &Commit) -> String {
     c.hash.clone()
 }
 
+
+#[derive(Clone, Copy)]
+pub enum NameForm {
+    Full,
+    First,
+    Initials,
+}
+
+/// The author as `form` asks: "Lars Pittman", "Lars" or "LP".
+pub fn author_name(author: &str, form: NameForm) -> String {
+    // An author named by an email address: its name parts, without short
+    // prefixes ("ext-denis.anishchanka@..." gives "denis anishchanka").
+    let words: Vec<&str> = match author.split_once('@') {
+        Some((local, _)) => local.split(['.', '-', '_']).filter(|w| w.len() > 3).collect(),
+        None => author.split_whitespace().collect(),
+    };
+    match form {
+        NameForm::Full => words.join(" "),
+        NameForm::First => words.first().copied().unwrap_or_default().to_string(),
+        NameForm::Initials => [words.first(), words.get(1..).and_then(<[&str]>::last)]
+            .into_iter()
+            .flatten()
+            .filter_map(|w| w.chars().next())
+            .flat_map(char::to_uppercase)
+            .collect(),
+    }
+}
+
 /// `34s`, `11m`, `2h`, `9d`, `2w`, `3mo`, `1y`: at most four characters.
 pub fn compact_age(secs: i64) -> String {
     let s = secs.max(0);
@@ -397,7 +447,19 @@ pub fn compact_age(secs: i64) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{App, compact_age};
+    use super::{App, NameForm::*, author_name, compact_age};
+
+    #[test]
+    fn author_names() {
+        assert_eq!(author_name("Lars Pittman", Full), "Lars Pittman");
+        assert_eq!(author_name("Lars Pittman", First), "Lars");
+        assert_eq!(author_name("Lars Pittman", Initials), "LP");
+        assert_eq!(author_name("Anna Maria de Vries", Initials), "AV");
+        assert_eq!(author_name("Prince", Initials), "P");
+        let email = "ext-denis.anishchanka@ahlstrom.com";
+        assert_eq!(author_name(email, First), "denis");
+        assert_eq!(author_name(email, Initials), "DA");
+    }
     use crate::git::{Commit, Worktree};
 
     fn c(hash: &str, parents: &[&str], refs: &str) -> Commit {
