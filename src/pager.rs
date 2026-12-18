@@ -5,11 +5,11 @@ use anyhow::{Context, Result, bail};
 
 use crate::git;
 
-/// The pager gg picks itself, if any: `GG_PAGER` when set, otherwise delta
+/// The pager ggd picks itself, if any: `GGD_PAGER` when set, otherwise delta
 /// when it is installed and git has no pager of its own configured. `None`
 /// leaves the choice to git.
 pub fn own_pager() -> Option<String> {
-    if let Ok(pager) = std::env::var("GG_PAGER")
+    if let Ok(pager) = std::env::var("GGD_PAGER")
         && !pager.is_empty()
     {
         return Some(pager);
@@ -22,7 +22,7 @@ pub fn own_pager() -> Option<String> {
 
 /// Show one commit's diff with the terminal attached, so git runs its own
 /// `core.pager`, or delta when none is set and delta is installed.
-/// `GG_PAGER` overrides the pager for gg only. With `stat`, only the
+/// `GGD_PAGER` overrides the pager for ggd only. With `stat`, only the
 /// message and file summary are shown. Returns when the pager exits.
 pub fn show(hash: &str, stat: bool) -> Result<()> {
     let mut cmd = Command::new("git");
@@ -55,8 +55,8 @@ pub fn show(hash: &str, stat: bool) -> Result<()> {
     Ok(())
 }
 
-/// Page already-coloured text through the same pager `show` uses (gg's own
-/// choice, else git's), so a diff gg assembled itself looks the same as one
+/// Page already-coloured text through the same pager `show` uses (ggd's own
+/// choice, else git's), so a diff ggd assembled itself looks the same as one
 /// `git show` produced. Returns when the pager exits.
 pub fn page(text: &[u8]) -> Result<()> {
     let pager = match own_pager() {

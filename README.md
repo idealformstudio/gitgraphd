@@ -1,15 +1,15 @@
 # gitgraphd
 
-`gg` is the smallest useful slice of tig: a commit graph drawn like VS Code's
+`ggd` is the smallest useful slice of tig: a commit graph drawn like VS Code's
 Git Graph extension, tig-style navigation, and `Space` to open the selected
 commit in [delta](https://github.com/dandavison/delta). Nothing else.
 
 The diffs below are rendered by [delta](https://github.com/dandavison/delta),
 which does the hard part of making a diff readable. If you like what you
-see, give delta a star; gg just puts a tree on top of it. The screenshots
+see, give delta a star; ggd just puts a tree on top of it. The screenshots
 show delta's own history.
 
-![gg showing delta's own history](docs/graph.png)
+![ggd showing delta's own history](docs/graph.png)
 
 `Space` on a commit hands the terminal to git's pager, delta here:
 
@@ -25,10 +25,10 @@ curl -fsSL https://raw.githubusercontent.com/idealformstudio/gitgraphd/main/inst
 
 That fetches the build for your machine from the [latest
 release](https://github.com/idealformstudio/gitgraphd/releases/latest),
-checks it against `SHA256SUMS`, and puts `gg` in `~/.local/bin`
-(`GG_INSTALL_DIR` picks another directory, `GG_VERSION=v0.2.0` another
+checks it against `SHA256SUMS`, and puts `ggd` in `~/.local/bin`
+(`GGD_INSTALL_DIR` picks another directory, `GG_VERSION=v0.2.0` another
 release). Each release carries a build of delta too, and the script installs
-it next to `gg` unless you already have delta, so diffs look right from the
+it next to `ggd` unless you already have delta, so diffs look right from the
 first `Space` with nothing to configure. The tarballs are there to download
 by hand as well.
 
@@ -41,11 +41,11 @@ With a Rust toolchain:
 cargo install gitgraphd
 ```
 
-or from a checkout, `cargo install --path .`; then the binary is `gg` in
+or from a checkout, `cargo install --path .`; then the binary is `ggd` in
 `~/.cargo/bin`. It needs `git` on the PATH. If git has a pager configured
-(`core.pager`, `GIT_PAGER` or `PAGER`), gg uses that; if not and delta is
-installed, gg uses delta. Without either, diffs show in git's own colours
-through less, and gg says so once in the status line. To add delta yourself:
+(`core.pager`, `GIT_PAGER` or `PAGER`), ggd uses that; if not and delta is
+installed, ggd uses delta. Without either, diffs show in git's own colours
+through less, and ggd says so once in the status line. To add delta yourself:
 
 ```
 cargo install git-delta
@@ -61,14 +61,14 @@ welcome. Needs Rust 1.88 or newer to build.
 ## Why
 
 tig does a lot; Git Graph in VS Code draws the nicest commit tree; delta
-renders the best diffs. `gg` is just those two pictures glued together with
+renders the best diffs. `ggd` is just those two pictures glued together with
 tig's keys, in one small binary that shells out to git and never touches
 your repository.
 
 ## Use
 
-Run `gg` inside a repository. It shows every branch, like Git Graph;
-`gg --head` shows only the checked-out history, like tig. Every ref counts
+Run `ggd` inside a repository. It shows every branch, like Git Graph;
+`ggd --head` shows only the checked-out history, like tig. Every ref counts
 except the backups `git filter-branch` leaves under `refs/original/` and
 git notes, so rewritten history drops out of the graph once nothing but a
 backup ref points at it (the reflog still has it).
@@ -106,13 +106,13 @@ the OSC 52 escape, which most terminals and tmux pass on to the clipboard.
 
 The mouse wheel or trackpad scrolls the list, and a click selects a row. In
 the diff, less gets `--mouse` so it scrolls there too. Because the terminal
-is in mouse mode, hold Shift to select text while gg is running.
+is in mouse mode, hold Shift to select text while ggd is running.
 
 Inside the diff you are in less, so `q` returns to the list. `e` there
 opens the file at the top of the screen as a whole-file diff: the same
 change, rendered the same way, with every unchanged line around it, and
 the view starts on the line you were looking at. `q` in that view returns
-to the diff where you left it. The whole-file view is the one place gg
+to the diff where you left it. The whole-file view is the one place ggd
 runs less itself rather than through git: delta still renders, delta's own
 pager setting is not consulted.
 
@@ -120,7 +120,7 @@ While the working tree has anything uncommitted, a dotted node sits above
 HEAD: `Uncommitted changes  2 staged · 3 modified · 1 untracked`. `Space`
 there shows one diff in three parts, staged first, then not staged, then
 each untracked file as an addition, so the whole state of the tree scrolls
-past in one go. gg runs `git status` every two seconds, so the row appears,
+past in one go. ggd runs `git status` every two seconds, so the row appears,
 updates and disappears as you work in another window. `--no-status` leaves
 the row out and stops the polling, for a tree where `git status` is slow.
 
@@ -143,9 +143,9 @@ terminals without box-drawing glyphs, `--thin` for thin rounded lines instead
 of the heavy square ones, `--no-status` to skip the uncommitted-changes row,
 and an optional repository path.
 
-`GG_PAGER` overrides the pager for gg only, for example `GG_PAGER=less`.
+`GGD_PAGER` overrides the pager for ggd only, for example `GGD_PAGER=less`.
 
-For the pager it launches, gg sets `LESS` to `-R --mouse` (on top of your own
+For the pager it launches, ggd sets `LESS` to `-R --mouse` (on top of your own
 value) and passes `delta.paging=always`, so a diff that fits on one screen
 still waits for `q` instead of flashing past.
 
@@ -169,4 +169,4 @@ stash, are drawn as a frame, `[ wip ]`, so purely local things stand out.
 The checked-out branch comes first, bold and underlined. Tags are prefixed
 with `tag:`. The selection
 colour follows the desktop light/dark setting on GNOME and macOS; set
-`GG_THEME=light` or `GG_THEME=dark` to override, or anywhere else.
+`GGD_THEME=light` or `GGD_THEME=dark` to override, or anywhere else.

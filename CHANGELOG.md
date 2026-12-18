@@ -2,9 +2,13 @@
 
 ## Unreleased
 
+- **The command is now `ggd`**, not `gg`: Oh My Zsh's git plugin aliases
+  `gg` to `git gui citool`, which hid the program. `GG_THEME`, `GG_PAGER`
+  and `GG_INSTALL_DIR` are `GGD_...` accordingly, and release archives are
+  `ggd-<target>.tar.gz`. After upgrading, delete the old `gg` binary.
 - In the diff, Tab and Shift+Tab jump to the next and previous file, and
   the files a commit touches are listed above their diffs.
-- `e` now works from an installed gg (it only worked from a path without
+- `e` now works from an installed ggd (it only worked from a path without
   a dot in it).
 - Compact rows, more room for the message: hashes show 4 characters (H
   still copies the full one), columns sit one space apart, and the author
@@ -12,10 +16,10 @@
   shows initials instead of disappearing.
 - Ctrl+Shift+E opens [csf](https://github.com/idealformstudio/ctrlshiftf) on its
   tree, Ctrl+Shift+F on its search (Alt+E and Ctrl+F where the terminal
-  sends those). When csf started gg, these go straight back to it.
+  sends those). When csf started ggd, these go straight back to it.
 - Works out of the box: each release carries a build of delta, and
-  install.sh installs it next to gg unless delta is already there.
-- gg uses delta on its own when git has no pager configured, so installing
+  install.sh installs it next to ggd unless delta is already there.
+- ggd uses delta on its own when git has no pager configured, so installing
   delta is enough; no `git config` needed.
 - Prebuilt binaries for Linux (x86_64, aarch64) and Apple-silicon Macs
   only. Intel Macs are dropped; `cargo install gitgraphd` still works there.
@@ -24,7 +28,7 @@
   install delta.
 - `e` in a diff expands the file at the top of the screen to a whole-file
   diff, still rendered by delta, starting on the line you were reading;
-  `q` returns to the diff. To make that possible gg now pages diffs from a
+  `q` returns to the diff. To make that possible ggd now pages diffs from a
   file through less itself, with delta rendering each file.
 - The uncommitted-changes row no longer starts scrolled off the top when
   the history loads before the first frame.

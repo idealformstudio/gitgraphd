@@ -1,8 +1,8 @@
 //! The diff view. git produces the diff, delta renders it when delta is the
 //! pager, and less pages the result from a file rather than a pipe. Paging
 //! from a file is what lets `e` work: less is told that `e` runs its
-//! "editor", the editor is gg itself with `--expand-diff`, and that second
-//! gg looks up which file sits at the top of the screen, asks git for the
+//! "editor", the editor is ggd itself with `--expand-diff`, and that second
+//! ggd looks up which file sits at the top of the screen, asks git for the
 //! same file with every line of context, and pages it. When that view
 //! quits, the outer less carries on where it was.
 
@@ -19,7 +19,7 @@ use crate::pager;
 const WHOLE_FILE: &str = "-U999999";
 
 /// A compiled lesskey file: `e` runs less's `visual` action (the one that
-/// runs `LESSEDIT`), Tab and Shift+Tab step through less's tags, which gg
+/// runs `LESSEDIT`), Tab and Shift+Tab step through less's tags, which ggd
 /// sets to the lines where files start. Produced once with
 /// `printf '#command\ne visual\n\\t next-tag\n\\e[Z prev-tag\n' | lesskey -o - -`;
 /// shipped compiled because the less on macOS predates reading lesskey
@@ -96,7 +96,7 @@ struct Entry {
     path: String,
 }
 
-/// What git would use, sorted into what gg can do with it.
+/// What git would use, sorted into what ggd can do with it.
 enum Pager {
     Cat,
     Delta(String),
@@ -104,7 +104,7 @@ enum Pager {
     Other,
 }
 
-/// The same pager `pager::show` uses: gg's own choice (`GG_PAGER`, or delta
+/// The same pager `pager::show` uses: ggd's own choice (`GGD_PAGER`, or delta
 /// when git has none configured), else git's.
 fn pager() -> Pager {
     let cmd = match pager::own_pager() {
@@ -249,7 +249,7 @@ fn show(pieces: Vec<Piece>) -> Result<()> {
     }
 }
 
-/// The hidden side of `e`: less calls `gg --expand-diff FILE LINE` with
+/// The hidden side of `e`: less calls `ggd --expand-diff FILE LINE` with
 /// the file it is showing and the line at the top of its screen.
 pub fn expand(file: &Path, top: usize) -> Result<()> {
     let entries = parse_map(&std::fs::read_to_string(map_path(file)).unwrap_or_default());
@@ -296,7 +296,7 @@ fn render(pieces: &[Piece], pager: &Pager) -> Vec<Vec<u8>> {
     }
     let workers = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(2).min(8);
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.subsec_nanos()).unwrap_or(0);
-    let marker = format!("gg-split-{}-{nanos}", std::process::id());
+    let marker = format!("ggd-split-{}-{nanos}", std::process::id());
     let chunks: Vec<&[Piece]> = pieces.chunks(pieces.len().div_ceil(workers)).collect();
     let out: Vec<Mutex<Vec<Vec<u8>>>> = chunks.iter().map(|_| Mutex::new(Vec::new())).collect();
     std::thread::scope(|s| {
@@ -374,7 +374,7 @@ fn delta(cmd: &str, raw: &[u8]) -> Option<Vec<u8>> {
     (out.status.success() && !out.stdout.is_empty()).then_some(out.stdout)
 }
 
-/// less with gg's usual settings: colours, mouse, and the user's own LESS.
+/// less with ggd's usual settings: colours, mouse, and the user's own LESS.
 fn less(pager: &Pager) -> Command {
     let mut cmd = match pager {
         // the user's own less command line, with our arguments after it
@@ -409,7 +409,7 @@ fn lessedit() -> Result<String> {
 
 /// A path as it must stand inside single quotes in a less prompt string.
 /// less reads `? : . % \` in `LESSEDIT` as prompt syntax, so each needs a
-/// backslash: without it the dot in `~/.cargo/bin/gg` silently disappears.
+/// backslash: without it the dot in `~/.cargo/bin/ggd` silently disappears.
 fn prompt_quote(path: &str) -> String {
     let mut out = String::with_capacity(path.len() + 8);
     for c in path.chars() {
@@ -449,7 +449,7 @@ struct TempDir {
 
 impl TempDir {
     fn new() -> Result<Self> {
-        let path = std::env::temp_dir().join(format!("gg-{}", std::process::id()));
+        let path = std::env::temp_dir().join(format!("ggd-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&path);
         std::fs::create_dir(&path).with_context(|| format!("could not create {}", path.display()))?;
         Ok(TempDir { path })
@@ -599,7 +599,7 @@ mod tests {
 
     #[test]
     fn prompt_quote_escapes_what_less_would_eat() {
-        assert_eq!(prompt_quote("/home/u/.cargo/bin/gg"), r"/home/u/\.cargo/bin/gg");
+        assert_eq!(prompt_quote("/home/u/.cargo/bin/ggd"), r"/home/u/\.cargo/bin/ggd");
         assert_eq!(prompt_quote("a%b?c:d"), r"a\%b\?c\:d");
         assert_eq!(prompt_quote("it's"), r"it'\\''s");
     }
@@ -665,8 +665,8 @@ diff --cc merged.rs\nindex 1,2..3\n";
 
     #[test]
     fn marker_lines_cut_the_output_and_are_dropped() {
-        let out = b"a\nb\n\x1b[1mgg-split-1-2\x1b[0m\nc\ngg-split-1-2\ntrailing";
-        let parts = split_at_marker(out, "gg-split-1-2");
+        let out = b"a\nb\n\x1b[1mggd-split-1-2\x1b[0m\nc\nggd-split-1-2\ntrailing";
+        let parts = split_at_marker(out, "ggd-split-1-2");
         assert_eq!(parts, [b"a\nb\n".to_vec(), b"c\n".to_vec()]);
     }
 

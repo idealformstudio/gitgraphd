@@ -31,7 +31,7 @@ use crate::git::LogOpts;
 
 /// Commit graph + delta. Nothing else.
 #[derive(Parser, Debug)]
-#[command(name = "gg", version, about)]
+#[command(name = "ggd", version, about)]
 struct Args {
     /// Show every branch (the default; kept for habit)
     #[arg(long, conflicts_with = "head")]
@@ -70,7 +70,7 @@ struct Args {
     path: Option<std::path::PathBuf>,
 
     /// What less runs for `e` in the diff view: expand the file at line
-    /// LINE of the view FILE to a whole-file diff (set up by gg itself)
+    /// LINE of the view FILE to a whole-file diff (set up by ggd itself)
     #[arg(long, hide = true, num_args = 2, value_names = ["FILE", "LINE"])]
     expand_diff: Option<Vec<String>>,
 }
@@ -78,13 +78,13 @@ struct Args {
 type Term = Terminal<CrosstermBackend<Stdout>>;
 
 fn main() {
-    if let Err(e) = gg() {
-        eprintln!("gg: {e:#}");
+    if let Err(e) = ggd() {
+        eprintln!("ggd: {e:#}");
         std::process::exit(1);
     }
 }
 
-fn gg() -> Result<()> {
+fn ggd() -> Result<()> {
     let args = Args::parse();
     if let Some(e) = &args.expand_diff {
         let line = e[1].parse().unwrap_or(1);
@@ -160,10 +160,10 @@ fn leave() {
 }
 
 /// Is the terminal background dark? The terminal itself cannot be asked
-/// from inside tmux, so follow the desktop: `GG_THEME=light|dark` wins,
+/// from inside tmux, so follow the desktop: `GGD_THEME=light|dark` wins,
 /// then GNOME's colour scheme, then macOS's appearance. Dark if unknown.
 fn prefers_dark() -> bool {
-    match std::env::var("GG_THEME").as_deref() {
+    match std::env::var("GGD_THEME").as_deref() {
         Ok("light") => return false,
         Ok("dark") => return true,
         _ => {}
@@ -341,7 +341,7 @@ fn run(
             app::Action::Csf { search } => {
                 // Started from csf: go back to it rather than start another,
                 // and say which of its panes to show (3 tree, 4 search).
-                if std::env::var_os("GG_FROM_CSF").is_some() {
+                if std::env::var_os("GGD_FROM_CSF").is_some() {
                     app.exit_code = Some(if search { 4 } else { 3 });
                     return Ok(());
                 }
@@ -350,7 +350,7 @@ fn run(
                     if search {
                         cmd.args(["--search", ""]);
                     }
-                    cmd.env("CSF_FROM_GG", "1").status()
+                    cmd.env("CSF_FROM_GGD", "1").status()
                 })?;
                 if outcome.is_err() {
                     app.status = "csf is not installed: https://github.com/idealformstudio/ctrlshiftf".into();

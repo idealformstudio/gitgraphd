@@ -37,7 +37,7 @@ pub struct App {
     /// Rows available for the list; updated by the UI on every draw.
     pub height: usize,
     pub status: String,
-    /// Exit with this code: tells the csf that started gg which pane to show.
+    /// Exit with this code: tells the csf that started ggd which pane to show.
     pub exit_code: Option<i32>,
     /// Widest relative date and widest timestamp loaded so far.
     pub date_width: usize,

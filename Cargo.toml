@@ -13,7 +13,7 @@ rust-version = "1.88"
 exclude = ["PLAN.md"]
 
 [[bin]]
-name = "gg"
+name = "ggd"
 path = "src/main.rs"
 
 [dependencies]
