@@ -11,7 +11,7 @@ show delta's own history.
 
 ![ggd showing delta's own history](docs/graph.png)
 
-`Space` on a commit hands the terminal to git's pager, delta here:
+`Space` on a commit shows its diff, rendered by delta:
 
 ![the selected commit's diff rendered by delta](docs/diff.png)
 
@@ -42,10 +42,10 @@ cargo install gitgraphd
 ```
 
 or from a checkout, `cargo install --path .`; then the binary is `ggd` in
-`~/.cargo/bin`. It needs `git` on the PATH. If git has a pager configured
-(`core.pager`, `GIT_PAGER` or `PAGER`), ggd uses that; if not and delta is
-installed, ggd uses delta. Without either, diffs show in git's own colours
-through less, and ggd says so once in the status line. To add delta yourself:
+`~/.cargo/bin`. It needs `git` on the PATH. Diffs are rendered by delta when
+delta is installed (or is git's pager), and shown in ggd's own viewer.
+Without delta they keep git's own colours, and ggd says so once in the
+status line. To add delta yourself:
 
 ```
 cargo install git-delta
@@ -81,9 +81,7 @@ backup ref points at it (the reflog still has it).
 | `u` / `Ctrl-u`        | half page up                         |
 | `g` / `Home`          | first commit                         |
 | `G` / `End`           | last commit                          |
-| `Space` / `Enter`     | show the diff (git + delta, paged by less) |
-| `e` in the diff       | expand the file at the top of the screen to a whole-file diff; `q` returns |
-| `Tab` / `Shift+Tab` in the diff | next / previous file |
+| `Space` / `Enter`     | show the diff (git + delta, in ggd's viewer) |
 | `Ctrl+Shift+T` (`Ctrl+T`) | a shell here; `exit` returns to the graph, reloaded |
 | `C`                   | check out the branch here, or commit |
 | `X`                   | delete the local branch here (asks)  |
@@ -105,17 +103,28 @@ Remote branches are never deleted, since that is a push.
 `H` uses wl-copy, xclip, xsel or pbcopy when one is installed, and otherwise
 the OSC 52 escape, which most terminals and tmux pass on to the clipboard.
 
-The mouse wheel or trackpad scrolls the list, and a click selects a row. In
-the diff, less gets `--mouse` so it scrolls there too. Because the terminal
-is in mouse mode, hold Shift to select text while ggd is running.
+The mouse wheel or trackpad scrolls the list and the diff, and a click
+selects a row. Because the terminal is in mouse mode, hold Shift to select
+text while ggd is running.
 
-Inside the diff you are in less, so `q` returns to the list. `e` there
-opens the file at the top of the screen as a whole-file diff: the same
-change, rendered the same way, with every unchanged line around it, and
-the view starts on the line you were looking at. `q` in that view returns
-to the diff where you left it. The whole-file view is the one place ggd
-runs less itself rather than through git: delta still renders, delta's own
-pager setting is not consulted.
+### In the diff
+
+The diff opens in ggd's own viewer. The files a commit touches are listed
+above their diffs, and the status line says which file you are in.
+
+| Key                         | Action                                  |
+|-----------------------------|-----------------------------------------|
+| `j` / `k`, arrows           | line down / up                          |
+| `d` / `u`                   | half a page down / up                   |
+| `Space` / `w`, `PgDn` / `PgUp` | page down / up                       |
+| `g` / `G`                   | top / bottom                            |
+| `Tab` / `Shift+Tab`         | next / previous file, at the top of the screen |
+| `e`                         | the file you are in as a whole file, and back |
+| `q`, `Esc`                  | back to the graph                       |
+
+`e` shows the same change with every unchanged line around it, still
+rendered by delta, and stays on the code you were reading. `e` again
+returns to the hunks.
 
 While the working tree has anything uncommitted, a dotted node sits above
 HEAD: `Uncommitted changes  2 staged · 3 modified · 1 untracked`. `Space`
@@ -144,11 +153,9 @@ terminals without box-drawing glyphs, `--thin` for thin rounded lines instead
 of the heavy square ones, `--no-status` to skip the uncommitted-changes row,
 and an optional repository path.
 
-`GGD_PAGER` overrides the pager for ggd only, for example `GGD_PAGER=less`.
-
-For the pager it launches, ggd sets `LESS` to `-R --mouse` (on top of your own
-value) and passes `delta.paging=always`, so a diff that fits on one screen
-still waits for `q` instead of flashing past.
+`GGD_PAGER` chooses what renders the diff, for ggd only: `GGD_PAGER=delta`
+(or a wrapper around it), or `GGD_PAGER=less` for git's own colours. Any
+other pager is run as it is and takes the screen itself.
 
 ## Colours
 

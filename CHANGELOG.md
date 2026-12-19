@@ -6,12 +6,15 @@
   `gg` to `git gui citool`, which hid the program. `GG_THEME`, `GG_PAGER`
   and `GG_INSTALL_DIR` are `GGD_...` accordingly, and release archives are
   `ggd-<target>.tar.gz`. After upgrading, delete the old `gg` binary.
+- **Diffs open in ggd's own viewer**, no longer in less. delta still
+  renders them, so they look the same. Keys: `j`/`k`, `d`/`u`, Space/`w`,
+  `g`/`G`; Tab and Shift+Tab put the next or previous file at the top;
+  `e` swaps the file you are in for the whole file and back, in place.
+  The files a commit touches are listed above their diffs, and the status
+  line names the file you are in. A pager that is neither delta nor less
+  still gets the screen itself.
 - Ctrl+Shift+T (Ctrl+T) opens a shell in the repository; leaving it
   returns to the graph, reloaded.
-- In the diff, Tab and Shift+Tab jump to the next and previous file, and
-  the files a commit touches are listed above their diffs.
-- `e` now works from an installed ggd (it only worked from a path without
-  a dot in it).
 - Compact rows, more room for the message: hashes show 4 characters (H
   still copies the full one), columns sit one space apart, and the author
   column is as wide as the longest name in the history. On narrow panes it
@@ -28,10 +31,6 @@
 - The repository moved to github.com/idealformstudio/gitgraphd.
 - A successful fetch no longer has its summary replaced by the hint to
   install delta.
-- `e` in a diff expands the file at the top of the screen to a whole-file
-  diff, still rendered by delta, starting on the line you were reading;
-  `q` returns to the diff. To make that possible ggd now pages diffs from a
-  file through less itself, with delta rendering each file.
 - The uncommitted-changes row no longer starts scrolled off the top when
   the history loads before the first frame.
 

@@ -1,3 +1,4 @@
+mod ansi;
 mod app;
 mod clipboard;
 mod diffview;
@@ -5,6 +6,7 @@ mod git;
 mod graph;
 mod pager;
 mod ui;
+mod viewer;
 
 use std::io::{Stdout, stdout};
 use std::process::Command;
@@ -69,13 +71,9 @@ struct Args {
     /// Repository to open (default: current directory)
     path: Option<std::path::PathBuf>,
 
-    /// What less runs for `e` in the diff view: expand the file at line
-    /// LINE of the view FILE to a whole-file diff (set up by ggd itself)
-    #[arg(long, hide = true, num_args = 2, value_names = ["FILE", "LINE"])]
-    expand_diff: Option<Vec<String>>,
 }
 
-type Term = Terminal<CrosstermBackend<Stdout>>;
+pub type Term = Terminal<CrosstermBackend<Stdout>>;
 
 fn main() {
     if let Err(e) = ggd() {
@@ -86,10 +84,6 @@ fn main() {
 
 fn ggd() -> Result<()> {
     let args = Args::parse();
-    if let Some(e) = &args.expand_diff {
-        let line = e[1].parse().unwrap_or(1);
-        return diffview::expand(std::path::Path::new(&e[0]), line);
-    }
     if let Some(p) = &args.path {
         std::env::set_current_dir(p)?;
     }
@@ -199,6 +193,18 @@ fn with_terminal_released<T>(terminal: &mut Term, f: impl FnOnce() -> T) -> Resu
     let _ = execute!(stdout(), EnterAlternateScreen, EnableMouseCapture, Hide);
     terminal.clear()?;
     Ok(out)
+}
+
+/// A diff on screen until the reader leaves it: in ggd's viewer, or in the
+/// pager the user configured if ggd does not know it.
+fn show(terminal: &mut Term, diff: Result<diffview::Diff>, dark: bool) -> Result<()> {
+    match diff? {
+        diffview::Diff::Sections(sections) => {
+            let width = terminal.size()?.width;
+            viewer::run(terminal, viewer::Viewer::new(sections, width, dark))
+        }
+        diffview::Diff::External(text) => with_terminal_released(terminal, || pager::page(&text))?,
+    }
 }
 
 /// Pull whatever git has produced so far into the app, without blocking.
@@ -331,10 +337,8 @@ fn run(
                 }
             }
             app::Action::ShowDiff { hash, stat } => {
-                let outcome = with_terminal_released(terminal, || {
-                    if stat { pager::show(&hash, true) } else { diffview::show_commit(&hash) }
-                })?;
-                if let Err(e) = outcome {
+                let width = terminal.size()?.width;
+                if let Err(e) = show(terminal, diffview::commit(&hash, stat, width), app.dark) {
                     app.status = format!("diff failed: {e:#}");
                 }
             }
@@ -377,11 +381,11 @@ fn run(
             }
             app::Action::ShowWorktree => {
                 let untracked = app.worktree.as_ref().map(|w| w.untracked.clone()).unwrap_or_default();
-                let outcome = with_terminal_released(terminal, || diffview::show_worktree(&untracked))?;
-                if let Err(e) = outcome {
+                let width = terminal.size()?.width;
+                if let Err(e) = show(terminal, diffview::worktree(&untracked, width), app.dark) {
                     app.status = format!("diff failed: {e:#}");
                 }
-                // staging from the pager's shell is common; show it at once
+                // the tree may have changed while the diff was open
                 refresh_status(app);
                 let w = app.worktree.take();
                 app.set_worktree(w);
