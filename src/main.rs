@@ -1,4 +1,3 @@
-mod ansi;
 mod app;
 mod clipboard;
 mod diffview;
@@ -201,7 +200,9 @@ fn show(terminal: &mut Term, diff: Result<diffview::Diff>, dark: bool) -> Result
     match diff? {
         diffview::Diff::Sections(sections) => {
             let width = terminal.size()?.width;
-            viewer::run(terminal, viewer::Viewer::new(sections, width, dark))
+            let outcome = viewer::run(viewer::Viewer::new(sections, width, dark));
+            terminal.clear()?; // the viewer drew the screen itself
+            outcome
         }
         diffview::Diff::External(text) => with_terminal_released(terminal, || pager::page(&text))?,
     }
