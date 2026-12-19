@@ -2,12 +2,16 @@
 //! section; this scrolls through them, jumps from file to file, and swaps a
 //! file's hunks for the whole file and back, in place.
 
+use std::io::stdout;
+
 use anyhow::Result;
 use ratatui::Frame;
 use ratatui::crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseEventKind};
+use ratatui::crossterm::execute;
+use ratatui::crossterm::terminal::{BeginSynchronizedUpdate, EndSynchronizedUpdate};
 use ratatui::layout::{Constraint, Layout};
 use ratatui::style::{Color, Modifier, Style};
-use ratatui::text::Line;
+use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 
 use crate::ansi;
@@ -145,8 +149,7 @@ impl Viewer {
     }
 
     fn draw(&mut self, frame: &mut Frame) {
-        let [list, status, hints] =
-            Layout::vertical([Constraint::Fill(1), Constraint::Length(1), Constraint::Length(1)]).areas(frame.area());
+        let [list, foot] = Layout::vertical([Constraint::Fill(1), Constraint::Length(1)]).areas(frame.area());
         self.height = list.height as usize;
         let width = list.width as usize;
         let shown: Vec<Line> = self
@@ -159,41 +162,41 @@ impl Viewer {
             .collect();
         frame.render_widget(Paragraph::new(shown), list);
 
-        // Which file, of how many, and whether it is shown whole.
+        // One quiet line: which file of how many, the keys, the position.
         let files = self.files();
-        let text = if !self.status.is_empty() {
-            self.status.clone()
-        } else {
-            match self.current().and_then(|i| Some((files.iter().position(|(f, _)| *f == i)?, &self.parts[i]))) {
-                Some((n, part)) => {
-                    let path = part.file.as_ref().map_or("", |(_, p)| p.as_str());
-                    let whole = if part.whole { "  whole file" } else { "" };
-                    format!("[file {}/{}]  {path}{whole}", n + 1, files.len())
-                }
-                None => String::new(),
+        let file = match self.current().and_then(|i| Some((files.iter().position(|(f, _)| *f == i)?, &self.parts[i]))) {
+            Some((n, part)) => {
+                let path = part.file.as_ref().map_or("", |(_, p)| p.as_str());
+                let whole = if part.whole { " (whole file)" } else { "" };
+                format!(" {}/{} {path}{whole}  ", n + 1, files.len())
             }
+            None => " ".into(),
         };
+        let dim = Style::new().fg(if self.dark { Color::Gray } else { Color::DarkGray });
         let total = self.total();
         let place = format!(" {}/{total} ", (self.top + 1).min(total));
-        let reversed = Style::new().add_modifier(Modifier::REVERSED);
-        let [left, right] = Layout::horizontal([Constraint::Fill(1), Constraint::Length(place.len() as u16)]).areas(status);
-        frame.render_widget(Paragraph::new(text).style(reversed), left);
-        frame.render_widget(Paragraph::new(place).style(reversed), right);
-        let dim = if self.dark { Color::Gray } else { Color::DarkGray };
-        frame.render_widget(
-            Line::styled(
-                " j/k line  d/u half page  Space/w page  g/G ends  Tab/Shift+Tab file  e whole file  q back",
-                Style::new().fg(dim),
-            ),
-            hints,
-        );
+        let [left, right] = Layout::horizontal([Constraint::Fill(1), Constraint::Length(place.len() as u16)]).areas(foot);
+        let line = if self.status.is_empty() {
+            Line::from(vec![
+                Span::styled(file, Style::new().add_modifier(Modifier::BOLD)),
+                Span::styled("j/k line  d/u half page  Space/w page  g/G ends  Tab/Shift+Tab file  e whole file  q back", dim),
+            ])
+        } else {
+            Line::styled(format!(" {}", self.status), Style::new().fg(Color::Red))
+        };
+        frame.render_widget(Paragraph::new(line), left);
+        frame.render_widget(Paragraph::new(place).style(dim), right);
     }
 }
 
 /// Show the diff until the reader leaves it.
 pub fn run(terminal: &mut crate::Term, mut viewer: Viewer) -> Result<()> {
     loop {
+        // One frame at a time on the glass: without this a page of new text
+        // is seen arriving, which reads as lag.
+        execute!(stdout(), BeginSynchronizedUpdate)?;
         terminal.draw(|frame| viewer.draw(frame))?;
+        execute!(stdout(), EndSynchronizedUpdate)?;
         match event::read()? {
             Event::Key(k) if k.kind == KeyEventKind::Press => {
                 if !viewer.key(k) {
