@@ -1,10 +1,10 @@
 # Changelog
 
-## Unreleased
+## v0.3.0
 
 - **The command is now `ggd`**, not `gg`: Oh My Zsh's git plugin aliases
-  `gg` to `git gui citool`, which hid the program. `GG_THEME`, `GG_PAGER`
-  and `GG_INSTALL_DIR` are `GGD_...` accordingly, and release archives are
+  `gg` to `git gui citool`, which hid the program. `GG_THEME`, `GG_PAGER`,
+  `GG_INSTALL_DIR` and `GG_VERSION` are `GGD_...` accordingly, and release archives are
   `ggd-<target>.tar.gz`. After upgrading, delete the old `gg` binary.
 - **Diffs open in ggd's own viewer**, no longer in less. delta still
   renders them, so they look the same. Keys: `j`/`k`, `d`/`u`, Space/`w`,
@@ -20,8 +20,8 @@
   column is as wide as the longest name in the history. On narrow panes it
   shows initials instead of disappearing.
 - Ctrl+Shift+E opens [csf](https://github.com/idealformstudio/ctrlshiftf) on its
-  tree, Ctrl+Shift+F on its search (Alt+E and Ctrl+F where the terminal
-  sends those). When csf started ggd, these go straight back to it.
+  tree, Ctrl+Shift+F on its search (Alt+E, and Alt+F or Ctrl+F, where the
+  terminal sends those). When csf started ggd, these go straight back to it.
 - Works out of the box: each release carries a build of delta, and
   install.sh installs it next to ggd unless delta is already there.
 - ggd uses delta on its own when git has no pager configured, so installing

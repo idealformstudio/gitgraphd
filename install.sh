@@ -4,7 +4,7 @@
 #
 #   curl -fsSL https://raw.githubusercontent.com/idealformstudio/gitgraphd/main/install.sh | sh
 #
-#   GG_VERSION=v0.2.0      install that tag instead of the latest release
+#   GGD_VERSION=v0.3.0     install that tag instead of the latest release
 #   GGD_INSTALL_DIR=/path   where to put ggd (default: ~/.local/bin)
 #
 # Linux (x86_64, aarch64) and macOS on Apple silicon. Anything else:
@@ -32,8 +32,8 @@ fi
 target="$arch_part-$os_part"
 asset="ggd-$target.tar.gz"
 
-if [ -n "${GG_VERSION:-}" ]; then
-  base="https://github.com/$repo/releases/download/$GG_VERSION"
+if [ -n "${GGD_VERSION:-}" ]; then
+  base="https://github.com/$repo/releases/download/$GGD_VERSION"
 else
   base="https://github.com/$repo/releases/latest/download"
 fi
@@ -75,7 +75,7 @@ elif [ -f "$tmp/ggd-$target/delta" ]; then
   install -m 755 "$tmp/ggd-$target/delta" "$dir/delta"
   echo "installed $("$dir/delta" --version) to $dir/delta"
 else
-  # releases up to v0.2.0 carry ggd only
+  # a release built without delta
   echo "note: this release has no delta; for the full look: cargo install git-delta"
 fi
 

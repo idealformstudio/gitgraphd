@@ -26,7 +26,7 @@ curl -fsSL https://raw.githubusercontent.com/idealformstudio/gitgraphd/main/inst
 That fetches the build for your machine from the [latest
 release](https://github.com/idealformstudio/gitgraphd/releases/latest),
 checks it against `SHA256SUMS`, and puts `ggd` in `~/.local/bin`
-(`GGD_INSTALL_DIR` picks another directory, `GG_VERSION=v0.2.0` another
+(`GGD_INSTALL_DIR` picks another directory, `GGD_VERSION=v0.3.0` another
 release). Each release carries a build of delta too, and the script installs
 it next to `ggd` unless you already have delta, so diffs look right from the
 first `Space` with nothing to configure. The tarballs are there to download
