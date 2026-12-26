@@ -251,12 +251,12 @@ impl App {
         let alt = key.modifiers.contains(KeyModifiers::ALT);
         self.status.clear();
         // csf, VS Code style: Ctrl+Shift+E its tree, Ctrl+Shift+F its search.
-        // Terminals send those as Ctrl+E/F; Alt+E for terminals mapped like
-        // csf's README suggests.
+        // Terminals send those as Ctrl+E/F; Alt+E/F for terminals mapped
+        // like csf's README suggests.
         if (ctrl || alt) && matches!(key.code, KeyCode::Char('e' | 'E')) {
             return Action::Csf { search: false };
         }
-        if ctrl && matches!(key.code, KeyCode::Char('f' | 'F')) {
+        if (ctrl || alt) && matches!(key.code, KeyCode::Char('f' | 'F')) {
             return Action::Csf { search: true };
         }
         // Ctrl+Shift+T, terminal (Ctrl+T or Alt+T as terminals send it).
