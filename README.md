@@ -7,9 +7,9 @@ commit in [delta](https://github.com/dandavison/delta). Nothing else.
 The diffs below are rendered by [delta](https://github.com/dandavison/delta),
 which does the hard part of making a diff readable. If you like what you
 see, give delta a star; ggd just puts a tree on top of it. The screenshots
-show delta's own history.
+show ggd's own history, with two demo branches added for the graph.
 
-![ggd showing delta's own history](docs/graph.png)
+![ggd showing its own history, with two branches merged into each other](docs/graph.png)
 
 `Space` on a commit shows its diff, rendered by delta:
 
